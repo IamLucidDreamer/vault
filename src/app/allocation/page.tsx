@@ -1,53 +1,21 @@
 "use client";
 
-import React, { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Typography from "@/components/atoms/Typography";
 import Button from "@/components/atoms/Button";
 import AnimatedTopGradient from "@/components/atoms/AnimatedTopGradient";
-import InputField from "@/components/atoms/InputField";
-import { X, CaretLeft, ArrowLeftIcon, TrashIcon } from "@phosphor-icons/react";
-import { usePortfolio, PortfolioProvider } from "@/context/PortfolioContext";
+import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
+import { usePortfolio } from "@/context/PortfolioContext";
 import { useRouter } from 'next/navigation';
-import { Asset } from "@/data/assets";
 import Divider from '@/components/atoms/Divider';
+import AllocationCard from '@/components/organisms/AllocationCard';
+import AnimatedText from '@/components/atoms/AnimatedText';
+import { ProgressBar, ProgressSegment } from '@/components/atoms/ProgressBar';
 
-// Component to handle individual allocation input logic
-const AllocationItem = ({ asset, onChange }: { asset: Asset, onChange: (id: string, value: string) => void }) => {
-    return (
-        <div className="flex items-center justify-between gap-3">
-            <div className="flex items-start justify-between">
-                <div className="flex flex-col gap-1">
-                    <Typography size="lg" weight="medium" color="success">
-                        {asset.name}
-                    </Typography>
-                    <Typography size="md" color="secondary">
-                        {asset.instrument}
-                    </Typography>
-                </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-                <InputField
-                    type="number"
-                    placeholder="0"
-                    endIcon={<span className="text-text-secondary">%</span>}
-                    onChange={(e) => onChange(asset.id, e.target.value)}
-                    min={0}
-                    max={100}
-                    className="w-24 max-w-24"
-                    style={{
-                        borderRadius: "8px",
-                    }}
-                />
-                <TrashIcon size={20} color="#262C2F" />
-            </div>
-        </div>
-    )
-}
 
 function AllocationPageContent() {
     const router = useRouter();
-    const { selectedAssets } = usePortfolio();
+    const { selectedAssets, removeAsset } = usePortfolio();
     const [allocations, setAllocations] = useState<Record<string, string>>({});
 
     const handleBack = () => {
@@ -55,11 +23,26 @@ function AllocationPageContent() {
     };
 
     const handleAllocationChange = (id: string, value: string) => {
+        if (parseFloat(value) < 0) return;
+        if (parseFloat(value) > 100) return;
         setAllocations(prev => ({ ...prev, [id]: value }));
     };
 
-    // Calculate total allocation just for display/validation if we wanted it (optional for this scope)
     const totalAllocation = Object.values(allocations).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+    const minInvestment = useMemo(() => {
+        let maxReq = 0;
+        selectedAssets.forEach(asset => {
+            const alloc = parseFloat(allocations[asset.id] || "0");
+            if (alloc > 0) {
+                const minForAsset = parseFloat(asset.minInvestment || "0");
+                const req = minForAsset / (alloc / 100);
+                if (req > maxReq) maxReq = req;
+            }
+        });
+        return Math.ceil(maxReq);
+    }, [selectedAssets, allocations]);
+
 
     return (
         <AnimatedTopGradient className="px-5 py-8 min-h-screen flex flex-col">
@@ -69,7 +52,7 @@ function AllocationPageContent() {
                 </Button>
 
                 <Button variant="icon" aria-label="Close" onClick={handleBack}>
-                    <X size={24} />
+                    <XIcon size={24} />
                 </Button>
             </header>
 
@@ -90,9 +73,11 @@ function AllocationPageContent() {
                         ) : (
                             selectedAssets.map(asset => (
                                 <div key={asset.id}>
-                                    <AllocationItem
+                                    <AllocationCard
                                         asset={asset}
+                                        location={parseFloat(allocations[asset.id] || "0")}
                                         onChange={handleAllocationChange}
+                                        onRemove={removeAsset}
                                     />
                                     <Divider className='my-5' />
                                 </div>
@@ -102,28 +87,31 @@ function AllocationPageContent() {
                             <Typography size="sm" color="secondary">
                                 Total %:
                             </Typography>
-                            <Typography size="md" color="success" weight='medium'>
-                                {totalAllocation}%
-                            </Typography>
+                            <span className={`text-md font-medium ${totalAllocation === 100 ? "text-text-success" : "text-red-500"}`}>
+                                <AnimatedText>{totalAllocation}%</AnimatedText>
+                            </span>
                         </div>
                     </div>
-                    <div className='p-3 flex items-center justify-between'>
+                    <div className='px-5 py-3 flex items-center justify-between'>
                         <Typography size="sm" color="secondary">
                             Minimum investment required
                         </Typography>
                         <Typography size="md" color="success" weight='medium'>
-                            {totalAllocation}%
+                            <AnimatedText>${minInvestment.toLocaleString()}</AnimatedText>
                         </Typography>
                     </div>
                 </div>
             </main>
 
             {/* Sticky Bottom Bar */}
-            <div className="fixed bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-white via-white to-transparent pt-10">
+            <div className="fixed bottom-0 left-0 right-0 bg-surface-subtle pb-5 z-50">
+                <ProgressBar className='rounded-none mb-5'>
+                    <ProgressSegment value={40} />
+                </ProgressBar>
                 <Button
-                    className="w-full"
+                    className="w-1/2 justify-between float-right mr-10"
                     size="lg"
-                    disabled={selectedAssets.length === 0}
+                    disabled={selectedAssets.length === 0 || totalAllocation !== 100}
                 >
                     Continue
                 </Button>

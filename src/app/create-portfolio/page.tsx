@@ -12,21 +12,19 @@ import { useRouter } from 'next/navigation';
 import BottomButtonBar from '@/components/organisms/BottomButtonBar';
 import { AnimatePresence } from "framer-motion";
 import Filter from '@/components/organisms/Filter';
+import FundCardLoader from '@/components/molecules/FundCardLoader';
 
 function PortfolioPageContent() {
     const router = useRouter();
     const { selectedAssets, toggleAsset, MAX_ASSETS } = usePortfolio();
 
-    // Data State
     const [allAssets, setAllAssets] = useState<Asset[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
-    // Filter State
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<AssetCategory | null>(null);
     const [selectedInstruments, setSelectedInstruments] = useState<InstrumentType[]>([]);
 
-    // Fetch Data
     useEffect(() => {
         setIsLoading(true);
         fetchAssets().then(data => {
@@ -77,7 +75,6 @@ function PortfolioPageContent() {
                     Create a portfolio of up to {MAX_ASSETS} funds
                 </Typography>
 
-                {/* Search */}
                 <div className="mt-8">
                     <InputField
                         placeholder="Search by name"
@@ -87,7 +84,6 @@ function PortfolioPageContent() {
                     />
                 </div>
 
-                {/* Filters */}
                 <Filter
                     selectedCategory={selectedCategory}
                     selectedInstruments={selectedInstruments}
@@ -97,7 +93,6 @@ function PortfolioPageContent() {
 
             </header>
 
-            {/* Fund list */}
             <main className="flex-1 flex flex-col">
                 <div className="flex items-baseline justify-between mb-4">
                     <Typography size="md" weight="medium">
@@ -110,9 +105,9 @@ function PortfolioPageContent() {
 
                 <div className="space-y-3 pb-24">
                     {isLoading ? (
-                        <div className="flex items-center justify-center py-10">
-                            <Typography color="secondary">Loading assets...</Typography>
-                        </div>
+                        Array.from({ length: 10 }).map((_, index) => (
+                            <FundCardLoader key={index} />
+                        ))
                     ) : filteredAssets.length > 0 ? (
                         filteredAssets.map((asset) => (
                             <FundCard
@@ -131,7 +126,6 @@ function PortfolioPageContent() {
                 </div>
             </main>
 
-            {/* Sticky Bottom Bar */}
             <AnimatePresence>
                 {selectedAssets.length > 0 && (
                     <BottomButtonBar selectedAssets={selectedAssets} />

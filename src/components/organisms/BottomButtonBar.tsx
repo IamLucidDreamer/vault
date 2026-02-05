@@ -1,7 +1,8 @@
 import Button from "../atoms/Button";
 import { ProgressBar } from "../atoms/ProgressBar";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import AnimatedText from "../atoms/AnimatedText";
 
 function BottomButtonBar({ selectedAssets }: { selectedAssets: any[] }) {
     const router = useRouter();
@@ -44,18 +45,7 @@ function BottomButtonBar({ selectedAssets }: { selectedAssets: any[] }) {
                 <span>View Assets</span>
                 <div className="flex items-center gap-2">
                     <span className="bg-white h-5 w-5 flex items-center justify-center rounded-full text-text-primary text-sm relative overflow-hidden">
-                        <AnimatePresence mode="popLayout" initial={false}>
-                            <motion.span
-                                key={selectedAssets.length}
-                                initial={{ y: "100%" }}
-                                animate={{ y: 0 }}
-                                exit={{ y: "-100%" }}
-                                transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                                className="absolute inset-0 flex items-center justify-center"
-                            >
-                                {selectedAssets.length}
-                            </motion.span>
-                        </AnimatePresence>
+                        <AnimatedText>{selectedAssets.length}</AnimatedText>
                     </span>
                 </div>
             </Button>
